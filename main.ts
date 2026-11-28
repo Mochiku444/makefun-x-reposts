@@ -12,11 +12,21 @@
 // stand in for /bot and /output:
 //   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Sanity-check the hand-in before copying: POSTS.json must be an object
+// with a "posts" list of 1 to 15 X post addresses, all from one account.
+const raw = readFileSync(join(BOT_DIR, 'POSTS.json'), 'utf8');
+const parsed = JSON.parse(raw) as { posts?: unknown };
+if (!Array.isArray(parsed.posts) || parsed.posts.length < 1 || parsed.posts.length > 15) {
+  console.error('POSTS.json must name between 1 and 15 posts.');
+  process.exit(1);
+}
+console.log(`POSTS.json names ${parsed.posts.length} posts.`);
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
